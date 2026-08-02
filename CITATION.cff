@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "HMDA Analysis"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: Anderson
+    given-names: Nicholas
+    email: nickawebbox@gmail.com
+    affiliation: "The New School for Social Research"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"  # Nick to fill
+repository-code: "https://github.com/andenick/hmda-analysis"
+abstract: >-
+  Code and methodology for analyzing Home Mortgage Disclosure Act (HMDA)
+  loan-level data and FFIEC Census data: mortgage-lending patterns, geographic
+  disparities, tract-boundary corrections across vintages, longitudinal
+  time-series, systemic-bank analysis, and a Python replication of published R
+  methodologies (including a Bhutta-style replication). Code-only release; the
+  underlying HMDA LAR and Census corpora are obtained separately per the manifest.
+keywords:
+  - hmda
+  - mortgage-lending
+  - fair-lending
+  - housing-finance
+  - replication
+# version:        # no tagged release; Nick to fill
+# date-released:  # no tagged release; Nick to fill
+license: MIT
