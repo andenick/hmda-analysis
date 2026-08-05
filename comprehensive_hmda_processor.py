@@ -200,7 +200,7 @@ class ComprehensiveHMDAProcessor:
         logger.info(f"\n{'='*80}")
         logger.info("PROCESSING COMPLETED")
         logger.info(f"{'='*80}")
-        logger.info(f"Total Processing Time: {total_time/60:.1f minutes")
+        logger.info(f"Total Processing Time: {total_time/60:.1f} minutes")
         logger.info(f"Years Processed: {len(results)}")
 
         return results
@@ -688,7 +688,7 @@ This document summarizes the comprehensive processing of all available HMDA data
 1. **Data Loading**: Load LAR and panel data with proper type handling
 2. **Data Merging**: Left join LAR with panel on (lei, activity_year)
 3. **Filtering**: Apply exact R filters:
-   - `action_taken ∈ {1,6}` (origination and purchase only)
+   - `action_taken ∈ {{1,6}}` (origination and purchase only)
    - `loan_purpose ≠ 4` (exclude other purposes)
    - Exclude territories (PR, VI, AS)
    - `county_code < 57000` (exclude territories)

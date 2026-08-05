@@ -101,7 +101,7 @@ These do not affect the core finding - the coefficient matches to 99.4%.
 | `bhutta_replication_FINAL.py` | **Production script** (399 lines) |
 | `output_final/final_replication_result.csv` | Final results |
 | `HMDA_RD_BhuttaSpec.Rmd` | R version (reference) |
-| `parse_ffiec_census_v2.py` | Census parser |
+| `parse_ffiec_census_v3.py` | Census flat-file parser (current generation) |
 
 ---
 

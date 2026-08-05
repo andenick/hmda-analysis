@@ -28,8 +28,9 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies for production
+# Install system dependencies for production (curl is required by HEALTHCHECK below)
 RUN apt-get update && apt-get install -y \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy installed packages from builder stage
@@ -39,7 +40,10 @@ COPY --from=builder /root/.local /home/appuser/.local
 COPY . .
 
 # Set environment variables for production
-ENV PYTHONPATH=/home/appuser/.local/bin
+# PYTHONPATH must point at package roots, not at a bin/ directory:
+#   /app/Technical          -> makes `src.*` importable
+#   /app/Technical/src/api  -> makes `stakeholder_dashboard` importable by module name
+ENV PYTHONPATH=/app/Technical:/app/Technical/src/api
 ENV PATH=/home/appuser/.local/bin:$PATH
 ENV FLASK_ENV=production
 ENV FLASK_DEBUG=0
@@ -58,4 +62,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 EXPOSE 5000
 
 # Start the application with Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-", "Technical/src/api/stakeholder_dashboard:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", "--timeout", "120", "--access-logfile", "-", "--error-logfile", "-", "stakeholder_dashboard:app"]

@@ -11,7 +11,16 @@ CRITICAL: This must be run on ALL existing tract-level analysis before
 any results can be considered valid for longitudinal comparison.
 
 Usage:
-    python src/validation/tract_boundary_corrector.py
+    Run from the `Technical/` directory so that `src.` imports resolve:
+
+        cd Technical && python src/validation/tract_boundary_corrector.py
+
+Generated module:
+    `_create_systematic_correction_framework()` WRITES
+    `src/validation/boundary_correction_framework.py` (exposing the
+    `ensure_tract_validity` decorator). That module is generated at run time and
+    is deliberately not tracked in this repository - it does not exist until this
+    script has been run.
 """
 
 import pandas as pd

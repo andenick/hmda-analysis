@@ -125,8 +125,6 @@ def test_deployment_configs():
         ("docker-compose.yml", "Docker Compose deployment"),
         ("requirements.txt", "Flask dependencies"),
         ("requirements-streamlit.txt", "Streamlit dependencies"),
-        ("STREAMLIT_DEPLOYMENT.md", "Streamlit deployment guide"),
-        ("PUBLIC_DEPLOYMENT_GUIDE.md", "General deployment guide"),
         (".env.example", "Environment configuration")
     ]
 

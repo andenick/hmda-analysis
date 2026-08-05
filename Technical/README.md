@@ -1,92 +1,50 @@
 # Technical Directory
 
-This directory contains all technical implementation details, source code, data files, and archived materials for the HMDA analysis project.
+Analysis code for the HMDA / FFIEC Census work. This is a **code-only** release: no data
+directories are shipped. See the project [README](../README.md) for setup, `DATA_ROOT` /
+`OUTPUT_ROOT`, and how to run things, and [`../data/MANIFEST.md`](../data/MANIFEST.md) for
+where to download the public inputs.
 
-## Structure
+## What is here
 
-### src/
-Core source code modules and packages
-- Python modules implementing analysis methodologies
-- Data processing utilities
-- Framework implementations
+Everything below exists in this repository. Nothing else in this directory tree is shipped.
 
-### data/
-Raw and processed data files
-- HMDA LAR (Loan Application Register) data files
-- Census demographic data
-- Geographic boundary files
-- Processed datasets
+### `src/` — the analysis library
 
-### docs/
-Technical documentation
-- API documentation
-- Methodology guides (DISPARITIES.md, METRICS_AND_IDEAS.md, etc.)
-- Handoff documentation
-- Segmentation guides
+| Package | Contents |
+|---------|----------|
+| `hmda/` | HMDA LAR loaders, enrichment, metrics, segmentation, and the direct R-methodology replication (`replicate_r.py`) |
+| `census/` | FFIEC Census fixed-width flat-file parsers |
+| `banks/` | Bank-level and systemic-bank metrics |
+| `analysis/` | Disparity, geographic-aggregation, longitudinal, multi-scope and lender-behaviour analyses |
+| `advanced_analysis/` | Report generation (PDF / LaTeX / executive summary) and stakeholder analytics |
+| `economic_analysis/` | Methodology modules: comparative, multidimensional, temporal-extension, robustness testing |
+| `bhutta_replication/` | Python port of the Bhutta (2011) R replication, plus diagnostics and `r_modified/` (production script + R reference `.Rmd`) |
+| `validation/` | Tract-boundary correction and validation |
+| `quality/` | Data-quality monitors and sample-quality assessment |
+| `historical/` | Multi-vintage historical HMDA integration |
+| `api/` | Dashboards — `hmda_dashboard.py` (Streamlit, maintained) and `stakeholder_dashboard.py` (Flask, served by the Docker image) with their Jinja templates |
+| `r_fixes/` | R patch for the Bhutta specification |
 
-### scripts/
-Executable analysis scripts
-- Data processing workflows
-- Analysis execution scripts
-- Utility scripts
+### `scripts/` — CLI entry points
 
-### configs/
-Configuration files
-- Project configuration
-- Data source configurations
-- Analysis parameters
+Thin command-line wrappers over the library: `hmda_cli.py`, `hmda_enrich_cli.py`,
+`hmda_metrics_cli.py`, `hmda_segment_cli.py`, `census_parse_cli.py`,
+`replicate_r_cli.py`, `analyze_systemic_banks.py`, `validate_replication.py`,
+`create_excel_outputs.py`, `convert_csv_to_excel.py`.
 
-### tests/
-Test files and validation scripts
-- Unit tests
-- Integration tests
-- Validation workflows
+## Imports
 
-### archive/
-Historical files and deprecated code
-- `consolidated_docs/` - All root-level files from pre-reorganization (40+ Python scripts, markdown docs, notebooks)
-- `pre_reorganization_backup_20251003_104227/` - Complete backup before reorganization
-- `old_code/` - Legacy implementations
-- `web_apps_combined/` - Historical web applications
-- `analysis_validation/`, `comparison_data/`, `knowledge_base/` - Historical analysis artifacts
-- Various merged folder versions from reorganization
+Run library modules with `Technical/` on the import path so that `src.*` resolves — for
+example:
 
-## Key Resources
+```bash
+cd Technical && python src/validation/tract_boundary_corrector.py
+```
 
-### Active Development
-- Source code: `src/`
-- Scripts: `scripts/`
-- Configuration: `configs/`
-- Documentation: `docs/`
+## Data and outputs
 
-### Historical Reference
-All pre-reorganization Python scripts and documentation are preserved in:
-- `archive/consolidated_docs/`
-
-This includes:
-- Analysis scripts (40+ Python files)
-- Project documentation (20+ markdown files)
-- Notebooks and data files
-- Configuration files
-
-### Data Access
-- Current data: `data/`
-- Output data: See `../../Output/Data/`
-
-## Development Workflow
-
-1. Configure project in `configs/`
-2. Develop modules in `src/`
-3. Create analysis scripts in `scripts/`
-4. Test using `tests/`
-5. Document in `docs/`
-
-## Backup Information
-
-Complete project backup before reorganization:
-- Location: `archive/pre_reorganization_backup_20251003_104227/`
-- Date: October 3, 2025
-- Contains: Full snapshot of key directories and files
-
----
-*Technical implementation following Druck's Shaikh Tonak Pattern*
+No data ships with this repository. Inputs are read from `DATA_ROOT` and outputs are
+written to `OUTPUT_ROOT`; both are environment variables (see the project README). Some
+modules generate helper files at run time (for example
+`src/validation/boundary_correction_framework.py`) — those are intentionally untracked.
