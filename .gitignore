@@ -7,7 +7,7 @@
 /exact_replication_test/
 /_archive/
 Technical/data/
-Technical/HDARP/
+Technical/extraction/
 Technical/archive/
 Technical/CATALOG/
 **/analysis_outputs/
@@ -80,10 +80,6 @@ AGENTS.md
 HANDOFF_DOCUMENTATION.md
 **/PROGRESS_LOG.md
 **/*PROGRESS_LOG*.md
-.hdarp_*.json
-**/_hdarp_*.json
-**/_process_pdfs_hdarp.py
-**/prepare_new_hdarp_docs.py
 **/_new_pdfs_to_prepare.json
 **/_unprocessed_pdfs.json
 Technical/docs/
@@ -96,8 +92,6 @@ NEXT_STEPS*.md
 HMDA.code-workspace
 
 # ---- obvious internal process reports (extraction pipeline / housekeeping) ----
-**/HDARP_QUALITY_CHECKLIST.md
-**/HDARP_SETUP_VALIDATION_REPORT.md
 **/BATCH_*_QUALITY_VALIDATION_REPORT.md
 **/VALIDATION_QUICK_REFERENCE.txt
 FILE_ORGANIZATION_REPORT.md

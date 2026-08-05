@@ -2,7 +2,7 @@
 """
 Comprehensive LaTeX Report Generator
 Creates professional LaTeX reports for HMDA analysis
-Implements Druck standards for academic-quality documentation
+Produces academic-quality LaTeX documentation
 """
 
 import pandas as pd

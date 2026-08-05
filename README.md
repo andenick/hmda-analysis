@@ -19,7 +19,11 @@ sources and download links.
   - `validation/`, `quality/` — tract-boundary correction/validation and data-quality monitors
   - `api/` — Flask / Streamlit / FastAPI dashboards
 - `Technical/scripts/` — CLI entry points
-- `streamlit_dashboard.py`, `update_dashboard_data.py` — dashboard app + data refresh
+- `Technical/src/api/hmda_dashboard.py` — the maintained Streamlit dashboard
+- `Technical/src/api/stakeholder_dashboard.py` — the Flask dashboard served by the Docker image
+- `update_dashboard_data.py` — dashboard data refresh
+- `streamlit_dashboard.py` — **stale stub, do not run**; it is kept only as a pointer to the
+  dashboard above (it showed a mislabeled approval rate)
 - `comprehensive_*.py`, `hmda_master_workflow.py` — top-level orchestration
 
 ## Setup
@@ -60,9 +64,26 @@ python "Technical/src/census/census_full_parser.py"
 # Bhutta-style replication (latest)
 python Technical/src/bhutta_replication/r_modified/bhutta_replication_FINAL.py
 
-# Dashboard
-streamlit run streamlit_dashboard.py
+# Dashboard (Streamlit)
+streamlit run Technical/src/api/hmda_dashboard.py
 ```
+
+Do **not** run the root-level `streamlit_dashboard.py`: it is a stale stub kept only as a
+pointer (see the repository layout above).
+
+### Docker (optional)
+
+The image in `Dockerfile` serves the Flask dashboard
+(`Technical/src/api/stakeholder_dashboard.py`) with Gunicorn on port 5000:
+
+```bash
+docker build -t hmda-analysis .
+docker run --rm -p 5000:5000 -e SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))") hmda-analysis
+```
+
+The dashboard reads pre-processed outputs, so it renders real numbers only once you have
+run the analysis pipeline and mounted the results (see `docker-compose.yml`). This project
+is **not hosted anywhere** — there is no public deployment to visit.
 
 ## API keys — bring your own
 
@@ -78,4 +99,12 @@ required inputs yourself per [`data/MANIFEST.md`](data/MANIFEST.md) and set `DAT
 
 ## License
 
-No license is granted (all rights reserved) unless one is added later.
+This project is dual-licensed:
+
+- **Code** — MIT License.
+- **Data & documentation** produced by this project — Creative Commons Attribution 4.0
+  International (CC BY 4.0).
+
+See [`LICENSE`](LICENSE) for the full text of both and [`LICENSES.md`](LICENSES.md) for a
+plain-language summary of which applies where. HMDA LAR and FFIEC Census data are U.S.
+public data and retain their own terms.

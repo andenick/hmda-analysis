@@ -33,9 +33,7 @@ warnings.filterwarnings("ignore")
 
 HMDA_DIR = DATA_ROOT / "Inputs/Old/CRA_code/_files2/1990to2006/src"
 CENSUS_DIR = OUTPUT_ROOT / "Technical/data/census_parsed_v2"
-OUTPUT_DIR = Path(
-    str(DATA_ROOT / "Technical/src/bhutta_replication/r_modified/output_final")
-)
+OUTPUT_DIR = OUTPUT_ROOT / "bhutta_replication/output_final"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 YEARS = [1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002]

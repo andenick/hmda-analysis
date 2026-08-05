@@ -7,7 +7,7 @@
 
 ## Executive Summary
 
-**Overall Assessment**: The Python implementation is an **excellent replication** of the R methodology, with 99%+ methodological consistency. The Python script was specifically designed to replicate R behavior exactly, with strategic enhancements for scalability and performance.
+**Overall Assessment**: The Python implementation is a close replication of the R methodology, with 99%+ methodological consistency *as assessed in this document*. Note that the R reference scripts named below are **not shipped in this repository** (they live under a working tree excluded by `.gitignore`), so a reader cannot independently re-run the comparison from this repository alone; treat the fidelity figure as an author-reported claim rather than a reproducible result. The Python script was specifically designed to replicate R behavior exactly, with strategic enhancements for scalability and performance.
 
 **Key Finding**: Both scripts should produce **identical results** when run on the same data, with only minor implementation differences that do not affect the analytical output.
 
@@ -17,7 +17,7 @@
 
 ### Python Implementation
 - **Primary**: `hmda_master_workflow.py` - Orchestration script (173 lines)
-- **Core Logic**: `Technical/src/hmda/[2025.09.28] replicate_r.py` - Direct R replication (334 lines)
+- **Core Logic**: `Technical/src/hmda/replicate_r.py` - Direct R replication (334 lines)
 - **Approach**: Modular, chunked processing with comprehensive error handling
 
 ### R Reference Scripts

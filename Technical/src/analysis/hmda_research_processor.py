@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-HMDA Academic Research HDARP Processor
+HMDA Academic Research Document Processor
 Functional implementation for processing academic papers using Claude Read tool
 
 This system processes academic papers for the HMDA project:
@@ -87,7 +87,7 @@ class ProcessedPaper:
 
 class HMDAResearchProcessor:
     """
-    Specialized HDARP processor for HMDA academic research library.
+    Specialized document processor for the HMDA academic research library.
 
     Processes academic papers using Claude Read tool with chunking for large files.
     Extracts and structures research findings for integration with HMDA analysis.
@@ -211,7 +211,7 @@ class HMDAResearchProcessor:
 
     def process_paper(self, pdf_path: Path) -> ProcessedPaper:
         """
-        Process a single academic paper using HDARP methodology.
+        Process a single academic paper using the structured-extraction methodology.
 
         Args:
             pdf_path: Path to PDF file
@@ -442,7 +442,7 @@ def main():
     import sys
 
     if len(sys.argv) < 3:
-        print("HMDA Academic Research HDARP Processor")
+        print("HMDA Academic Research Document Processor")
         print("\nUsage: python hmda_research_processor.py <research_dir> <output_dir> [limit]")
         print("\nExample:")
         print('  python hmda_research_processor.py "Inputs/PDFs/Academic_Research" "Output/Processed_Research" 5')

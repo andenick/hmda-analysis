@@ -14,7 +14,7 @@ from datetime import datetime
 import sys
 
 def generate_compliant_filename(description: str, extension: str) -> str:
-    """Generate Druck-compliant filename with date prefix."""
+    """Generate a date-prefixed output filename."""
     date_str = datetime.now().strftime("%Y.%m.%d")
     # Clean description: replace underscores with spaces, use Title Case
     clean_desc = description.replace('_', ' ').title()
