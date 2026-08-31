@@ -1,0 +1,251 @@
+{
+  "schema_version": "1.0",
+  "project": "hmda-analysis",
+  "generated_at": "2026-08-22",
+  "notes": "Two construction paths. PATH A (series 1-3): direct aggregates from the CFPB HMDA Data Browser API, key-free, minutes to run, matches CFPB published totals. PATH B (series 4-9): loan-level R-methodology pipeline over the raw LAR (filters, income bins, race recoding, bank filters), 2019-2023. The two paths measure DIFFERENT populations and do NOT reconcile by design -- see dpr/D05_two_paths_reconciliation_dpr.md.",
+  "series": [
+    {
+      "series_id": "HMDA_STATE_ORIGINATIONS",
+      "title": "Mortgage originations by state and year (CFPB totals)",
+      "description": "Count and nominal dollar volume of originated first-lien mortgage loans (actions_taken=1) for each state (50 states + DC + PR) and activity year, as aggregated by the CFPB HMDA Data Browser API.",
+      "source": {
+        "name": "CFPB HMDA Data Browser -- aggregation API",
+        "url": "https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB); https://ffiec.cfpb.gov/ -- public use"
+      },
+      "construction": {
+        "method": "One API request per (year, state) with actions_taken=1; count and sum written verbatim. Nothing hand-summed or imputed.",
+        "scripts": ["scripts/L01_fetch_state_aggregates.py", "scripts/P03_harmonise.py"],
+        "transformations": []
+      },
+      "output": {
+        "file": "state_level_allyears.csv",
+        "required_columns": ["year", "state_code", "application_count", "loan_amount_sum"],
+        "non_negative": ["application_count", "loan_amount_sum"]
+      },
+      "units": "count of loans; nominal US dollars (sum of loan_amount)",
+      "frequency": "annual",
+      "coverage": {"start": "2018", "end": "2024"},
+      "quality": {
+        "status": "verified",
+        "notes": "Matches CFPB Data Browser totals exactly (source IS the CFPB aggregate). 2025 not yet published by CFPB at package time."
+      }
+    },
+    {
+      "series_id": "HMDA_RACE_ORIGINATIONS",
+      "title": "Mortgage originations by applicant race and year (national)",
+      "description": "Count and nominal dollar volume of originated loans per CFPB derived-race category, national total per activity year, from the CFPB HMDA Data Browser API (all-states facet returns a true national total).",
+      "source": {
+        "name": "CFPB HMDA Data Browser -- aggregation API",
+        "url": "https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB); https://ffiec.cfpb.gov/ -- public use"
+      },
+      "construction": {
+        "method": "One all-states API request per year, facet on the 9 CFPB derived-race categories, actions_taken=1.",
+        "scripts": ["scripts/L02_fetch_race_aggregates.py", "scripts/P03_harmonise.py"],
+        "transformations": ["rename race -> derived_race (site drop-in compatibility)"]
+      },
+      "output": {
+        "file": "race_allyears.csv",
+        "required_columns": ["year", "derived_race", "application_count", "loan_amount_sum"],
+        "non_negative": ["application_count", "loan_amount_sum"]
+      },
+      "units": "count of loans; nominal US dollars",
+      "frequency": "annual",
+      "coverage": {"start": "2018", "end": "2024"},
+      "quality": {
+        "status": "verified",
+        "notes": "API facet totals; 9 race categories x 7 years."
+      }
+    },
+    {
+      "series_id": "HMDA_ETHNICITY_ORIGINATIONS",
+      "title": "Mortgage originations by applicant ethnicity and year (national)",
+      "description": "Count and nominal dollar volume of originated loans per CFPB derived-ethnicity category, national total per activity year, from the CFPB HMDA Data Browser API.",
+      "source": {
+        "name": "CFPB HMDA Data Browser -- aggregation API",
+        "url": "https://ffiec.cfpb.gov/v2/data-browser-api/view/aggregations",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB); https://ffiec.cfpb.gov/ -- public use"
+      },
+      "construction": {
+        "method": "One all-states API request per year, facet on the 5 CFPB derived-ethnicity categories, actions_taken=1. Resumable loader (L03).",
+        "scripts": ["scripts/L03_fetch_ethnicity_aggregates.py", "scripts/P03_harmonise.py"],
+        "transformations": []
+      },
+      "output": {
+        "file": "ethnicity_allyears.csv",
+        "required_columns": ["year", "ethnicity", "application_count", "loan_amount_sum"],
+        "non_negative": ["application_count", "loan_amount_sum"]
+      },
+      "units": "count of loans; nominal US dollars",
+      "frequency": "annual",
+      "coverage": {"start": "2018", "end": "2024"},
+      "quality": {
+        "status": "known_issues",
+        "notes": "HONEST GAP: 2019 is permitted absent -- the CFPB API persistently 503'd the 2019 all-states ethnicity query in the reference build. Recorded missing, never imputed; re-run L03 to backfill if the API recovers. V01 tolerates the declared gap."
+      }
+    },
+    {
+      "series_id": "HMDA_LAR_LENDER_PANEL",
+      "title": "R-methodology lender panel (county x lender x race x income bin)",
+      "description": "The canonical loan-level aggregation of the original R methodology: originated-loan counts, purchased-loan counts and dollar amounts (HL_* columns) for each activity year, county, lender (LEI), recoded race and income subset {All, BILow (<50% MSA median income), BIMod (50-80%), TILow (tract <50), TIMod (tract 50-80)}, after the R filters (action_taken in {1,6}; loan_purpose != 4; territories excluded; county < 57000) and bank filters (agency in {1,2,3,9}; other_lender_code == 0; credit unions excluded).",
+      "source": {
+        "name": "CFPB HMDA Loan/Application Register (public national loan-level dataset), per state-year CSV export",
+        "url": "https://ffiec.cfpb.gov/v2/data-browser-api/view/csv?years=<YYYY>&states=<XX> (one file per state-year); publication pages: https://ffiec.cfpb.gov/data-publication/",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Chunked (50k rows) processing of each state-year LAR CSV: apply R filters, derive income flags and race2 recoding, aggregate per income subset, outer-merge subsets, apply bank filters, zero-pad FIPS. Optional Reporter Panel join for institution attributes; without it the panel-dependent bank filters are skipped with a loud warning (recorded in p01_run_manifest.json).",
+        "scripts": ["scripts/L04_fetch_lar_csvs.py", "scripts/P01_construct_lar_panel.py", "scripts/P03_harmonise.py"],
+        "transformations": ["filter action_taken in {1,6}", "filter loan_purpose != 4", "exclude PR/VI/AS and county >= 57000", "drop invalid loan_amount", "income bins vs MSA median family income", "race recode to White/Asian/Black/Indigenous/Other/NotAvail", "outer-merge income subsets", "bank filters", "FIPS zero-pad 5"]
+      },
+      "output": {
+        "file": "meth_lar_panel.csv",
+        "required_columns": ["activity_year", "fips", "hmda_lender_id", "race2", "state_code", "HL_Loan_Orig_All", "HL_Loan_Purch_All", "HL_Amt_Orig_All"],
+        "non_negative": ["HL_Loan_Orig_All", "HL_Loan_Purch_All", "HL_Amt_Orig_All"]
+      },
+      "units": "count of loans; nominal US dollars",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {
+        "status": "provisional",
+        "notes": "Faithful port of the project's comprehensive processor (exact R methodology). Full-national reproduction requires the L04 downloads (~60+ GB); smoke-run on a state subset is supported and validated the same way."
+      }
+    },
+    {
+      "series_id": "HMDA_METH_STATE",
+      "title": "State-level dashboard aggregates under the R methodology",
+      "description": "Per state and year: originated and purchased counts, nominal volume, distinct institutions, denied counts (action_taken=3, same filters), and DECISIONED-SET rates (origination_rate_pct = orig/(orig+denied), denial_rate_pct = denied/(orig+denied)).",
+      "source": {
+        "name": "Derived from HMDA_LAR_LENDER_PANEL + P01 denial aggregates",
+        "url": "see HMDA_LAR_LENDER_PANEL source",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Group the HL panel (All subset) by (year, state); outer-join denial aggregates; compute decisioned-set rates. No rate is imputed; rows without denial data carry NA rates.",
+        "scripts": ["scripts/P01_construct_lar_panel.py", "scripts/P02_build_dashboard_tables.py", "scripts/P03_harmonise.py"],
+        "transformations": ["group by state-year", "decisioned-set rate computation"]
+      },
+      "output": {
+        "file": "meth_state_level.csv",
+        "required_columns": ["activity_year", "state_code", "origination_count", "loan_amount_sum", "denied_count", "decisioned_count", "denial_rate_pct"],
+        "non_negative": ["origination_count", "purchase_count", "loan_amount_sum", "denied_count"]
+      },
+      "units": "count of loans; nominal US dollars; percent (0-100)",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {
+        "status": "provisional",
+        "notes": "Rates are decisioned-set by definition (see dpr/D03). This replaces the older mislabeled rate columns."
+      }
+    },
+    {
+      "series_id": "HMDA_METH_COUNTY",
+      "title": "County-level dashboard aggregates under the R methodology",
+      "description": "Per county (FIPS5), state and year: origination counts, nominal volume, institution counts, denied counts and decisioned-set denial rate.",
+      "source": {
+        "name": "Derived from HMDA_LAR_LENDER_PANEL + P01 denial aggregates",
+        "url": "see HMDA_LAR_LENDER_PANEL source",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Group the HL panel (All subset) by (year, state, county FIPS5); outer-join county denial aggregates.",
+        "scripts": ["scripts/P01_construct_lar_panel.py", "scripts/P02_build_dashboard_tables.py", "scripts/P03_harmonise.py"],
+        "transformations": ["group by county-year", "FIPS zero-pad 5"]
+      },
+      "output": {
+        "file": "meth_county_level.csv",
+        "required_columns": ["activity_year", "state_code", "fips", "origination_count", "loan_amount_sum"],
+        "non_negative": ["origination_count", "loan_amount_sum", "denied_count"]
+      },
+      "units": "count of loans; nominal US dollars; percent (0-100)",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {"status": "provisional", "notes": ""}
+    },
+    {
+      "series_id": "HMDA_METH_RACE",
+      "title": "Race-group dashboard aggregates under the R methodology",
+      "description": "Per recoded race group (race2) and year: origination counts, nominal volume, denied counts and decisioned-set rates.",
+      "source": {
+        "name": "Derived from HMDA_LAR_LENDER_PANEL + P01 denial aggregates",
+        "url": "see HMDA_LAR_LENDER_PANEL source",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Group the HL panel (All subset) by (year, race2); outer-join race denial aggregates.",
+        "scripts": ["scripts/P01_construct_lar_panel.py", "scripts/P02_build_dashboard_tables.py", "scripts/P03_harmonise.py"],
+        "transformations": ["group by race-year"]
+      },
+      "output": {
+        "file": "meth_race_analysis.csv",
+        "required_columns": ["activity_year", "race2", "origination_count", "loan_amount_sum", "denial_rate_pct"],
+        "non_negative": ["origination_count", "loan_amount_sum", "denied_count"]
+      },
+      "units": "count of loans; nominal US dollars; percent (0-100)",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {"status": "provisional", "notes": ""}
+    },
+    {
+      "series_id": "HMDA_METH_INCOME",
+      "title": "Income-bin dashboard aggregates under the R methodology",
+      "description": "Per R-methodology income bin {All, BILow, BIMod, TILow, TIMod} and year: origination counts, nominal volume, denied counts and decisioned-set rates. BILow = applicant income below 50% of MSA/MD median family income; BIMod = 50-80%; TILow/TIMod analogously on tract_to_msa_income_percentage.",
+      "source": {
+        "name": "Derived from HMDA_LAR_LENDER_PANEL + P01 denial aggregates",
+        "url": "see HMDA_LAR_LENDER_PANEL source",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Aggregate each HL_*_<subset> column by year; denial aggregates per subset.",
+        "scripts": ["scripts/P01_construct_lar_panel.py", "scripts/P02_build_dashboard_tables.py", "scripts/P03_harmonise.py"],
+        "transformations": ["long format over income subsets"]
+      },
+      "output": {
+        "file": "meth_income_analysis.csv",
+        "required_columns": ["activity_year", "income_subset", "origination_count", "loan_amount_sum", "denial_rate_pct"],
+        "non_negative": ["origination_count", "loan_amount_sum", "denied_count"]
+      },
+      "units": "count of loans; nominal US dollars; percent (0-100)",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {"status": "provisional", "notes": ""}
+    },
+    {
+      "series_id": "HMDA_METH_LENDER",
+      "title": "Lender rankings under the R methodology",
+      "description": "Per lender (LEI), state and year: origination and purchase counts and nominal volume. No rate columns: the denial aggregate is not keyed by lender, and no rate is imputed.",
+      "source": {
+        "name": "Derived from HMDA_LAR_LENDER_PANEL",
+        "url": "see HMDA_LAR_LENDER_PANEL source",
+        "retrieved": "2026-08-22",
+        "license": "US Government public data (CFPB/FFIEC); public use"
+      },
+      "construction": {
+        "method": "Group the HL panel by (year, state, LEI); counts and sums only.",
+        "scripts": ["scripts/P01_construct_lar_panel.py", "scripts/P02_build_dashboard_tables.py", "scripts/P03_harmonise.py"],
+        "transformations": ["group by lender-state-year"]
+      },
+      "output": {
+        "file": "meth_lender_rankings.csv",
+        "required_columns": ["activity_year", "state_code", "hmda_lender_id", "origination_count", "loan_amount_sum"],
+        "non_negative": ["origination_count", "purchase_count", "loan_amount_sum"]
+      },
+      "units": "count of loans; nominal US dollars",
+      "frequency": "annual",
+      "coverage": {"start": "2019", "end": "2023"},
+      "quality": {
+        "status": "provisional",
+        "notes": "inst_name is empty when no Reporter Panel was supplied (name is a panel attribute)."
+      }
+    }
+  ]
+}
