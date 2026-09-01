@@ -108,3 +108,9 @@ This project is dual-licensed:
 See [`LICENSE`](LICENSE) for the full text of both and [`LICENSES.md`](LICENSES.md) for a
 plain-language summary of which applies where. HMDA LAR and FFIEC Census data are U.S.
 public data and retain their own terms.
+
+## Anu replication package
+
+The [`anu/`](anu/) directory contains a complete data-replication package:
+`series_registry.json` (the canonical data contract), fetch/process/validate scripts,
+and Data Provenance Records. See [`anu/README.md`](anu/README.md) to reproduce the data.
