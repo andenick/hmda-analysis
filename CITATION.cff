@@ -7,3 +7,13 @@ authors:
     given-names: Nicholas
     website: "https://www.nickanderson.us/"
 repository-code: "https://github.com/andenick/hmda-analysis"
+license: MIT
+abstract: >-
+  Methods for comparing mortgage lending across places and years using
+  Home Mortgage Disclosure Act records and census data. The code accounts
+  for changes in census tract boundaries. The MIT license covers
+  the code. See LICENSE for the separate terms for data.
+keywords:
+  - mortgage-lending
+  - hmda
+  - census
