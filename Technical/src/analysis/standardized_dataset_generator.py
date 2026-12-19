@@ -305,7 +305,7 @@ Examples:
 ## Replication
 
 Complete Python code available at:
-`<workspace>/HMDA/Technical/src/`
+`Technical/src/` in this repository
 
 Key files:
 - `enhanced_hmda_processor.py`: Main data processing

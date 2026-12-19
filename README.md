@@ -53,7 +53,16 @@ $env:OUTPUT_ROOT = "D:\path\to\outputs"
 Inside `DATA_ROOT`, the loaders expect the original sub-layout (e.g.
 `Inputs/Old/CRA_code/...`, `Inputs/Old/Python Stuff/schemas/...`); `data/MANIFEST.md`
 documents which public files populate each path. Copy `.env.example` to `.env` and edit if
-you prefer a dotenv file.
+you prefer a dotenv file. Then check the setup; it prints `OK` or
+`MISSING <name>: <how to fix>` for each variable in `.env.example`:
+
+```bash
+cp .env.example .env      # edit the values
+python scripts/check_setup.py
+```
+
+`paths.py` in the repository root is the one place that resolves `DATA_ROOT` and
+`OUTPUT_ROOT` (command line, then environment, then `.env`, then the defaults above).
 
 ### Run
 

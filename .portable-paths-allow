@@ -1,0 +1,86 @@
+# Recorded exemptions (Portable Paths Standard). Each entry is reviewed by its review_by date.
+
+[[allow]]
+path = "LICENSE"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "CITATION.cff"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/__init__.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/anderson_methodology.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/census_integration.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/comparative_analysis.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/core.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/multidimensional_analysis.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/r_methodology_replication.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/robustness_testing.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/economic_analysis/temporal_extension.py"
+class = "private-name"
+reason = "Owner name or personal-site link, allowed in public repositories by the ratified author identity policy; every flagged line in this file has this one reason"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/src/analysis/tract_boundary_crosswalk_analysis.py"
+pattern = "s4\\.ad\\.brown\\.edu/projects/"
+class = "private-name"
+reason = "Public third-party web address (a university research site's project page) listed as a crosswalk data source; not a workspace path"
+owner = "repository-maintainer"
+review_by = 2027-06-30

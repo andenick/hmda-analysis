@@ -1,0 +1,13 @@
+# Private-path check. Runs by hand only for now. Switch `on:` to push / pull_request once the shared
+# checker repository is published; a push trigger would fail until then, because the checker is not public yet.
+#
+# Intended caller form (pin the full commit SHA of the checker workflow):
+#   uses: <owner>/<checker-repo>/.github/workflows/path-check.yml@<sha>
+#   with: { visibility: public, history: true, checker_repository: <owner>/<checker-repo>, checker_ref: <sha> }
+name: path-check
+on: workflow_dispatch
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "The shared path checker is not published yet. See the comment at the top of this file."
