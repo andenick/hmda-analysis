@@ -73,11 +73,9 @@ def orig_metrics(panel: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 def denied_metrics(denial: pd.DataFrame, by: list[str],
                    subset: str = "All") -> pd.DataFrame | None:
     """Aggregate the denial long table to the requested grain."""
-    if denial is None or len(denial) == 0:
+    if denial is None:
         return None
     d = denial[denial["income_subset"] == subset]
-    if d.empty:
-        return None
     return d.groupby(by, dropna=False).agg(
         denied_count=("denied_count", "sum")).reset_index()
 
@@ -85,14 +83,20 @@ def denied_metrics(denial: pd.DataFrame, by: list[str],
 def attach_rates(left: pd.DataFrame, right: pd.DataFrame | None,
                  on: list[str]) -> pd.DataFrame:
     """Outer-join denial counts and compute decisioned-set rates."""
-    if right is None or right.empty:
+    if right is None:
         left["denied_count"] = pd.NA
         left["decisioned_count"] = pd.NA
         left["origination_rate_pct"] = pd.NA
         left["denial_rate_pct"] = pd.NA
         return left
-    out = left.merge(right, on=on, how="outer", indicator=True)
-    count_cols = ["origination_count", "purchase_count", "denied_count"]
+    if right.empty:
+        out = left.assign(denied_count=0)
+    elif left.empty:
+        out = right.copy()
+        for name in left.columns.difference(right.columns):
+            out[name] = 0
+    else:
+        out = left.merge(right, on=on, how="outer", validate="one_to_one")
     for col in ("origination_count", "purchase_count", "denied_count",
                 "institution_count"):
         if col in out.columns:
@@ -103,9 +107,6 @@ def attach_rates(left: pd.DataFrame, right: pd.DataFrame | None,
         out["origination_count"] / out["decisioned_count"] * PCT).round(2)
     out["denial_rate_pct"] = (
         out["denied_count"] / out["decisioned_count"] * PCT).round(2)
-    # rows that exist only on the denial side have no origination volume:
-    # keep them (honest absence), they are rare and flagged by the join
-    out = out.drop(columns=[c for c in ("_merge",) if c in out.columns])
     return out
 
 
@@ -149,18 +150,9 @@ def main() -> int:
             sub = panel.groupby(["activity_year"], dropna=False).agg(
                 origination_count=oc, loan_amount_sum=am,
             ).reset_index()
-            sub["income_subset"] = subset
             dsub = denied_metrics(denial, ["activity_year"], subset=subset)
-            if dsub is not None:
-                sub = sub.merge(dsub, on=["activity_year"], how="left")
-                sub["denied_count"] = sub["denied_count"].fillna(0)
-            else:
-                sub["denied_count"] = 0
-            sub["decisioned_count"] = sub["origination_count"] + sub["denied_count"]
-            sub["origination_rate_pct"] = (
-                sub["origination_count"] / sub["decisioned_count"] * PCT).round(2)
-            sub["denial_rate_pct"] = (
-                sub["denied_count"] / sub["decisioned_count"] * PCT).round(2)
+            sub = attach_rates(sub, dsub, ["activity_year"])
+            sub["income_subset"] = subset
             income_rows.append(sub)
 
         # --- lender rankings (counts/volumes only; no rate: the denial
@@ -176,7 +168,8 @@ def main() -> int:
         lender_rows.append(le)
 
     def _concat(rows):
-        out = pd.concat(rows, ignore_index=True, sort=False)
+        nonempty = [row for row in rows if not row.empty]
+        out = pd.concat(nonempty or rows[:1], ignore_index=True, sort=False)
         return out.sort_values(
             [c for c in ("activity_year", "state_code", "fips", "race2")
              if c in out.columns] or list(out.columns[:1]),

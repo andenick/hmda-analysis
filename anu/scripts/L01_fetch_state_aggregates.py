@@ -17,7 +17,7 @@ build deliberately does NOT compute approval/denial rates at this stage (see
 anu/dpr/D03_denial_rate_definition_dpr.md).
 
 NO FABRICATION: only values the API returns are written. A failed/empty API
-response for a (year, state) is skipped and reported, never imputed.
+response for any (year, state) preserves the prior complete CSV.
 
 Standard library only -- no third-party dependencies.
 """
@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import csv
 import json
+import math
+import tempfile
 import sys
 import time
 import urllib.parse
@@ -73,15 +75,24 @@ def fetch_state_level() -> list[dict]:
         # one small request per state keeps responses tiny and cache-friendly
         for state in STATES:
             payload = get_json({"years": year, "states": state, "actions_taken": 1})
-            aggs = (payload or {}).get("aggregations")
-            if not aggs:
+            aggs = payload.get("aggregations") if isinstance(payload, dict) else None
+            if not isinstance(aggs, list) or len(aggs) != 1 or not isinstance(aggs[0], dict):
                 continue
             agg = aggs[0]
+            params = payload.get("parameters") or {}
+            count, amount = agg.get("count"), agg.get("sum")
+            if (not isinstance(params, dict) or params.get("state", state) != state
+                    or str(params.get("actions_taken", 1)) != "1"
+                    or str(agg.get("actions_taken", 1)) != "1"
+                    or type(count) is not int or count < 0
+                    or type(amount) not in (int, float) or amount < 0 or not math.isfinite(amount)):
+                print(f"  Invalid origination aggregate for {year} {state}", file=sys.stderr)
+                continue
             rows.append({
                 "year": year,
                 "state_code": state,
-                "application_count": int(agg.get("count", 0)),
-                "loan_amount_sum": float(agg.get("sum", 0.0)),
+                "application_count": count,
+                "loan_amount_sum": amount,
             })
             got += 1
         print(f"  state_level {year}: {got}/{len(STATES)} states", flush=True)
@@ -89,23 +100,29 @@ def fetch_state_level() -> list[dict]:
 
 
 def write_csv(path: Path, header: list[str], rows: list[dict]) -> None:
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=header)
-        writer.writeheader()
-        writer.writerows(rows)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        stage = Path(tmp) / path.name
+        with stage.open("w", newline="", encoding="utf-8") as fh:
+            writer = csv.DictWriter(fh, fieldnames=header)
+            writer.writeheader()
+            writer.writerows(rows)
+        stage.replace(path)
     print(f"  -> wrote {path.name}: {len(rows):,} rows")
 
 
 def main() -> int:
     print("=== L01: HMDA state aggregates (CFPB API, 2018-2024) ===", flush=True)
     rows = fetch_state_level()
+    expected = {(year, state) for year in YEARS for state in STATES}
+    observed = {(r["year"], r["state_code"]) for r in rows}
+    if not expected or expected != observed or len(rows) != len(expected):
+        print(f"ERROR: incomplete coverage, kept previous file ({len(rows)}/{len(expected)})",
+              file=sys.stderr)
+        return 1
     write_csv(OUT_FILE, ["year", "state_code", "application_count", "loan_amount_sum"],
               rows)
     years = sorted({r["year"] for r in rows})
     print(f"  years covered: {years}")
-    if not rows:
-        print("ERROR: no rows fetched -- nothing written", file=sys.stderr)
-        return 1
     return 0
 
 

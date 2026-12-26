@@ -109,6 +109,8 @@ def load_panel(year: int) -> pd.DataFrame | None:
     panel = pd.read_csv(candidates[0], dtype=str)
     if "activity_year" not in panel.columns:
         panel["activity_year"] = str(year)
+    if panel.duplicated(["lei", "activity_year"]).any():
+        raise pd.errors.MergeError("Reporter Panel requires a unique (lei, activity_year) key")
     return panel
 
 
@@ -172,6 +174,9 @@ def transform_chunk(chunk: pd.DataFrame, panel: pd.DataFrame | None,
     base["is_purch"] = base["action_taken"] == "6"
 
     r_set = base[base["action_taken"].isin(f["action_taken_values"])].copy()
+    # Preserve the legacy combined total for reference and expose both components.
+    r_set["orig_usd"] = r_set["loan_amount_num"].where(r_set["is_orig"], 0)
+    r_set["purch_usd"] = r_set["loan_amount_num"].where(r_set["is_purch"], 0)
     denied = base[base["action_taken"] == f["denied_action"]].copy()
     return r_set, denied, agency_available, n_missing_county
 
@@ -205,19 +210,25 @@ def aggregate_r_set(partials_by_subset: dict[str, list[pd.DataFrame]],
         combined = pd.concat(partials, ignore_index=True, sort=False)
         g = combined.groupby(GROUP_COLS, dropna=False).agg(
             is_orig=("is_orig", "sum"), is_purch=("is_purch", "sum"),
+            orig_usd=("orig_usd", "sum"), purch_usd=("purch_usd", "sum"),
             loan_amount_num=("loan_amount_num", "sum")).reset_index()
         g = g.rename(columns={
             "is_orig": f"HL_Loan_Orig_{subset}",
             "is_purch": f"HL_Loan_Purch_{subset}",
             "loan_amount_num": f"HL_Amt_Orig_{subset}",
+            "orig_usd": f"HL_Amt_OrigOnly_{subset}",
+            "purch_usd": f"HL_Amt_Purch_{subset}",
         })
         merged = g if merged is None else merged.merge(
             g, on=GROUP_COLS, how="outer")
 
+    # Every output has the same columns, even in an empty year or income subset.
+    metric_cols = [f"HL_{metric}_{s}" for s in CONFIG["income_subsets"]
+                   for metric in ("Loan_Orig", "Loan_Purch", "Amt_Orig",
+                                  "Amt_OrigOnly", "Amt_Purch")]
     if merged is None:
-        return pd.DataFrame()
-
-    metric_cols = [c for c in merged.columns if c.startswith("HL_")]
+        merged = pd.DataFrame(columns=GROUP_COLS)
+    merged = merged.reindex(columns=GROUP_COLS + metric_cols, fill_value=0)
     merged[metric_cols] = merged[metric_cols].fillna(0)
 
     # bank filters -- panel-dependent parts are SKIPPED (never silent) when
@@ -241,7 +252,8 @@ def aggregate_denials(denied_frames: list[pd.DataFrame],
     are actually available, so decisioned-set rates in P02 compare like
     with like."""
     if not denied_frames:
-        return pd.DataFrame()
+        return pd.DataFrame(columns=["activity_year", "state_code", "fips",
+                                     "race2", "income_subset", "denied_count"])
     rows: list[pd.DataFrame] = []
     for subset in CONFIG["income_subsets"]:
         sel = [df.assign(_s="All") if subset == "All" else df[df[subset]].assign(_s=subset)
@@ -294,6 +306,8 @@ def process_year(year: int, lar_files: list[Path]) -> dict:
                         subset_df.groupby(GROUP_COLS, dropna=False).agg(
                             is_orig=("is_orig", "sum"),
                             is_purch=("is_purch", "sum"),
+                            orig_usd=("orig_usd", "sum"),
+                            purch_usd=("purch_usd", "sum"),
                             loan_amount_num=("loan_amount_num", "sum")
                         ).reset_index())
             if len(denied):

@@ -70,7 +70,7 @@ def derive_segments(df: pd.DataFrame) -> pd.DataFrame:
     out["dti_bucket"] = pd.cut(out["dti_num"], bins=[-1, 20, 30, 36, 43, 50, 60, 1000], labels=["<=20", "20-30", "30-36", "36-43", "43-50", "50-60", ">60"])  # classic underwriting steps
     out["cltv_bucket"] = pd.cut(out["cltv_num"], bins=[-1, 80, 90, 97, 105, 200], labels=["<=80", "80-90", "90-97", "97-105", ">105"]) 
     out["rate_bucket"] = pd.cut(out["int_rate"], bins=[-1, 3, 4, 5, 6, 8, 100], labels=["<=3", "3-4", "4-5", "5-6", "6-8", ">8"]) 
-    out["loan_size_bucket"] = pd.cut(out["loan_amt_num"], bins=[-1, 100, 250, 417, 647, 766, 1000, 100000], labels=["<=100k", "100-250k", "250-417k", "417-647k", "647-766k", "766k-1m", ">1m"]) 
+    out["loan_size_bucket"] = pd.cut(out["loan_amt_num"] / 1000, bins=[-1, 100, 250, 417, 647, 766, 1000, float("inf")], labels=["<=100k", "100-250k", "250-417k", "417-647k", "647-766k", "766k-1m", ">1m"])
 
     # Borrower income relative to MSA
     out["income_num"] = to_num(out.get("income"))
@@ -159,17 +159,13 @@ def segment_hmda(year: int, config_path: str = "python_project.yaml", nrows: Opt
         "VT": "50", "VA": "51", "WA": "53", "WV": "54", "WI": "55",
         "WY": "56",
     }
-    def mk_county_fips(row):
-        st = str(row.get("state_code", "")).strip()
-        c = str(row.get("county_code", "")).strip().zfill(3)
-        stf = state_map.get(st)
-        if stf and c and c != "nan":
-            return f"{stf}{c}"
-        return None
-    try:
-        summary["county_fips"] = summary.apply(mk_county_fips, axis=1)
-    except Exception:
-        pass
+    # Current files contain state+county, but older exports may carry only county.
+    prefix = summary["state_code"].map(state_map).astype("string")
+    county = summary["county_code"].astype("string").str.strip()
+    local = county.str.fullmatch(r"[0-9]{1,3}", na=False)
+    full = county.where(~local, prefix + county.str.zfill(3))
+    valid = full.str.fullmatch(r"[0-9]{5}", na=False) & full.str[:2].eq(prefix)
+    summary["county_fips"] = full.where(valid)
     out_dir = os.path.join(cfg["outputs"]["data_dir"], "hmda", "segments")
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f"segments_{year}.parquet")
